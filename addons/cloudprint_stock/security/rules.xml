@@ -1,0 +1,17 @@
+<odoo>
+    <record id="job_company_rule" model="ir.rule">
+        <field name="name">CloudPrint: компании склада</field>
+        <field name="model_id" ref="model_cloudprint_stock_job"/>
+        <field name="domain_force">[('company_id', 'in', company_ids), ('picking_id.company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="wizard_owner_rule" model="ir.rule">
+        <field name="name">CloudPrint: выбор принтера сотрудником</field>
+        <field name="model_id" ref="model_cloudprint_stock_wizard"/>
+        <field name="domain_force">[('create_uid', '=', user.id), ('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="option_owner_rule" model="ir.rule">
+        <field name="name">CloudPrint: принтеры сотрудника</field>
+        <field name="model_id" ref="model_cloudprint_stock_option"/>
+        <field name="domain_force">[('wizard_id.create_uid', '=', user.id), ('wizard_id.company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

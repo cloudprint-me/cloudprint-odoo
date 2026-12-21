@@ -1,0 +1,69 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo 19.0\n"
+"Language: pl\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.stock_settings_cloudprint
+msgid "Packing slip"
+msgstr "Dokument kompletacji"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.stock_settings_cloudprint
+msgid "Set up CloudPrint"
+msgstr "Skonfiguruj CloudPrint"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+msgid "Test environment · no paper used"
+msgstr "Środowisko testowe · bez zużycia papieru"
+
+#. module: cloudprint_stock
+#. odoo-python
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+#: code:addons/cloudprint_stock/models/picking.py:0
+msgid "Print packing slip"
+msgstr "Drukuj dokument kompletacji"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+msgid "Open PDF · A4"
+msgstr "Otwórz PDF · A4"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+msgid "Retry sending"
+msgstr "Ponów wysyłanie"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.print_wizard_form
+msgid "Printer for this job"
+msgstr "Drukarka dla tego zadania"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.print_wizard_form
+msgid "Send to printer"
+msgstr "Wyślij do drukarki"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.print_wizard_form
+msgid "Cancel"
+msgstr "Anuluj"
+
+#. module: cloudprint_stock
+#: model:ir.model.fields.selection,name:cloudprint_stock.selection__cloudprint_stock_job__state__queued
+msgid "Queued"
+msgstr "W kolejce"
+
+#. module: cloudprint_stock
+#: model:ir.model.fields.selection,name:cloudprint_stock.selection__cloudprint_stock_job__state__accepted
+msgid "Accepted by CloudPrint"
+msgstr "Przyjęte przez CloudPrint"
+
+#. module: cloudprint_stock
+#: model:ir.model.fields.selection,name:cloudprint_stock.selection__cloudprint_stock_job__state__error
+msgid "Sending failed"
+msgstr "Błąd wysyłania"

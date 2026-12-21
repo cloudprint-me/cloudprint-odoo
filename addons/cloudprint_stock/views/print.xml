@@ -1,0 +1,58 @@
+<odoo>
+    <record id="cron_dispatch" model="ir.cron">
+        <field name="name">CloudPrint: отправка листов сборки</field>
+        <field name="model_id" ref="model_cloudprint_stock_job"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_dispatch()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+    </record>
+    <record id="picking_cloudprint_form" model="ir.ui.view">
+        <field name="name">stock.picking.cloudprint.form</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/notebook" position="before">
+                <field name="cp_enabled" invisible="1"/>
+                <field name="cp_demo" invisible="1"/>
+                <field name="cp_connected" invisible="1"/>
+                <section class="cp-odoo-card" groups="stock.group_stock_user" invisible="not cp_enabled or picking_type_code != 'outgoing' or state == 'cancel'">
+                    <img class="cp-odoo-art" src="/cloudprint_stock/static/description/icon.png" alt="CloudPrint"/>
+                    <div class="cp-odoo-main">
+                        <div class="cp-odoo-title"><span class="cp-title-label">Packing slip</span> <span>PDF · A4</span></div>
+                        <small class="cp-odoo-mode" invisible="not cp_demo">Test environment · no paper used</small>
+                        <div class="cp-odoo-actions">
+                            <button type="object" name="action_cp_print" invisible="not cp_connected" class="cp-odoo-primary" icon="fa-print" string="Print packing slip"/>
+                            <button type="object" name="action_cp_settings" string="Set up CloudPrint" groups="base.group_system" class="cp-odoo-secondary"/>
+                            <button type="object" name="action_cp_preview" class="cp-odoo-secondary" icon="fa-file-pdf-o" string="Open PDF · A4"/>
+                        </div>
+                        <div class="cp-odoo-status" invisible="not cp_state">
+                            <field name="cp_state" readonly="1"/> · <field name="cp_printer" readonly="1"/>
+                            <div invisible="not cp_receipt">№ <field name="cp_receipt" readonly="1"/></div>
+                            <field name="cp_rejected" invisible="1"/>
+                            <field name="cp_error" readonly="1" invisible="not cp_error"/>
+                            <button type="object" name="action_cp_retry" class="cp-odoo-secondary" string="Retry sending" invisible="cp_state != 'error' or cp_rejected"/>
+                        </div>
+                    </div>
+                </section>
+            </xpath>
+        </field>
+    </record>
+    <record id="print_wizard_form" model="ir.ui.view">
+        <field name="name">cloudprint.stock.wizard.form</field>
+        <field name="model">cloudprint.stock.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <div class="cp-odoo-picker">
+                    <div class="cp-odoo-title"><span class="cp-title-label">Printer for this job</span> <span>A4</span></div>
+                    <field name="option_ids" invisible="1"/>
+                    <field name="printer_id" widget="radio" domain="[('id', 'in', option_ids)]" required="1"/>
+                </div>
+                <footer>
+                    <button type="object" name="action_send" class="cp-odoo-primary" icon="fa-print" string="Send to printer"/>
+                    <button special="cancel" class="cp-odoo-secondary" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

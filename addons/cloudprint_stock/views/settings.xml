@@ -1,0 +1,109 @@
+<odoo>
+    <record id="action_cloudprint_settings" model="ir.actions.act_url">
+        <field name="name">CloudPrint</field><field name="url">/cloudprint/settings</field><field name="target">self</field>
+    </record>
+    <menuitem id="menu_cloudprint_settings" name="CloudPrint" parent="stock.menu_stock_config_settings"
+              action="action_cloudprint_settings" groups="base.group_system" sequence="2"/>
+    <record id="stock_settings_cloudprint" model="ir.ui.view">
+        <field name="name">res.config.settings.cloudprint</field><field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="stock.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='stock']/block[1]" position="before">
+                <block title="CloudPrint" name="cloudprint" groups="base.group_system">
+                    <setting string="Packing slip">
+                        <a href="/cloudprint/settings">Set up CloudPrint</a>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+    <template id="start_page">
+        <html t-att-lang="locale"><head><meta charset="utf-8"/><title>CloudPrint · Odoo</title></head>
+        <body><form id="cp-authorize" method="post" t-att-action="url">
+            <input type="hidden" name="id" t-att-value="flow"/><input type="hidden" name="profile_locale" t-att-value="locale"/>
+            <button type="submit" t-out="label"/>
+        </form><script src="/cloudprint_stock/static/src/start.js"></script></body></html>
+    </template>
+    <template id="common_fields">
+        <input type="hidden" name="csrf_token" t-att-value="csrf"/>
+        <input type="hidden" name="company" t-att-value="company.id"/>
+        <input type="hidden" name="link" t-att-value="company.cp_link_id or ''"/>
+    </template>
+    <template id="connect_form">
+        <form action="/cloudprint/connect/start" method="post" class="cp-form">
+            <t t-call="cloudprint_stock.common_fields"/>
+            <label><span t-out="t('region')"/><select name="region">
+                <option value="by" t-att-selected="company.cp_region != 'me'">cloudprint.by</option>
+                <option value="me" t-att-selected="company.cp_region == 'me'">cloudprint.me</option>
+            </select></label>
+            <button class="cp-odoo-primary" t-out="t('switchAccount') if connected else t('login')"/>
+        </form>
+    </template>
+    <template id="settings_page">
+        <html t-att-lang="ui_code" t-att-dir="'rtl' if ui_code == 'ar' else 'ltr'"><head>
+            <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+            <title>CloudPrint · Odoo</title>
+            <link rel="stylesheet" href="/cloudprint_stock/static/src/cloudprint.css"/>
+            <link rel="stylesheet" href="/cloudprint_stock/static/src/settings.css"/>
+            <script defer="defer" src="/cloudprint_stock/static/src/settings.js"></script>
+        </head><body class="cp-settings">
+          <header><nav><a href="/odoo/action-stock.action_stock_config_settings" t-out="t('inventory')"/>
+            <form method="post" action="/cloudprint/settings/language"><t t-call="cloudprint_stock.common_fields"/>
+                <select id="cp-ui-language" name="value" t-att-aria-label="t('language')">
+                    <option value="auto" t-att-selected="ui_pref == 'auto'" t-out="t('auto') + ' · ' + langs[ui_code]"/>
+                    <option t-foreach="langs.items()" t-as="entry" t-att-value="entry[0]" t-att-selected="ui_pref == entry[0]" t-out="entry[1]"/>
+                </select><button t-out="t('saveLanguage')"/>
+            </form></nav></header>
+          <template id="cp-select-control"><button type="button" class="cp-select-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" hidden="hidden"><bdi class="cp-select-value"/></button><span class="cp-language-list" role="listbox" popover="manual" hidden="hidden"></span></template>
+          <main>
+            <div class="cp-heading"><div><h1>CloudPrint <small>× Odoo</small></h1>
+              <p t-out="company.name"/><span t-if="demo" class="cp-mode" t-out="t('demo')"/></div>
+              <img src="/cloudprint_stock/static/description/icon.png" alt="" width="104"/></div>
+            <p t-if="flash" role="status" class="cp-notice"><t t-out="flash"/> <bdi t-if="receipt" t-out="receipt"/></p>
+            <p t-if="error" role="alert" class="cp-notice cp-error" t-out="error"/>
+            <article>
+              <section t-if="not connected"><h2 t-out="t('connect')"/><p t-out="t('setupHelp')"/>
+                  <t t-call="cloudprint_stock.connect_form"/></section>
+              <t t-if="connected"><section><p t-out="t('linkedAccount')"/><h2><bdi t-out="company.cp_account_name"/>
+                <small t-out="'cloudprint.' + company.cp_region"/></h2></section>
+              <section><div class="cp-line"><h2 t-out="t('printers')"/><a t-att-href="'/cloudprint/settings?company=%s' % company.id" t-out="t('refresh')"/></div>
+                <form t-if="devices" method="post" action="/cloudprint/settings/update">
+                  <t t-call="cloudprint_stock.common_fields"/><input type="hidden" name="test_key" t-att-value="test_key"/>
+                  <label t-foreach="devices.items()" t-as="entry" class="cp-printer">
+                    <input type="radio" name="printer" required="required" t-att-value="entry[0]" t-att-checked="company.cp_default_printer == entry[0]"/>
+                    <span><strong t-out="entry[1]['name']"/><small t-out="entry[1]['agent_name']"/></span>
+                    <span class="cp-online" t-out="t(entry[1]['status'])"/>
+                  </label>
+                  <p t-if="company.cp_default_printer and company.cp_default_printer not in devices" t-out="t('lost')"/>
+                  <div class="cp-actions"><button class="cp-odoo-primary" name="operation" value="printer" t-out="t('save')"/>
+                    <button class="cp-odoo-secondary" name="operation" value="test" t-out="t('test')"/></div>
+                </form><p t-if="not devices and not error" t-out="t('noPrinters')"/>
+                <p><t t-out="t('printerHelp')"/> <a t-att-href="'https://cloudprint.'+company.cp_region+'/download-agent/'" target="_blank" rel="noopener" t-out="t('install')"/></p>
+              </section></t>
+              <section><h2 t-out="t('printLanguage')"/>
+                <form class="cp-form" method="post" action="/cloudprint/settings/update"><t t-call="cloudprint_stock.common_fields"/>
+                  <select name="value" t-att-aria-label="t('printLanguage')">
+                    <option value="auto" t-att-selected="not company.cp_print_lang or company.cp_print_lang == 'auto'" t-out="t('auto') + ' · ' + langs[auto_print]"/>
+                    <option t-foreach="langs.items()" t-as="entry" t-att-value="entry[0]" t-att-selected="company.cp_print_lang == entry[0]" t-out="entry[1]"/>
+                  </select><button name="operation" value="print_language" class="cp-odoo-secondary" t-out="t('saveLanguage')"/>
+                </form></section>
+              <section t-if="connected"><details><summary t-out="t('manage')"/>
+                <t t-call="cloudprint_stock.connect_form"/>
+                <form method="post" action="/cloudprint/settings/update"><t t-call="cloudprint_stock.common_fields"/>
+                  <button name="operation" value="disconnect" class="cp-odoo-secondary" t-out="t('disconnect')"/>
+                </form></details></section>
+            </article>
+          </main></body></html>
+    </template>
+    <template id="preview_page">
+        <html t-att-lang="ui_code" t-att-dir="'rtl' if ui_code == 'ar' else 'ltr'"><head>
+            <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+            <title t-out="t('slip')"/><link rel="stylesheet" href="/cloudprint_stock/static/src/cloudprint.css"/>
+            <link rel="stylesheet" href="/cloudprint_stock/static/src/settings.css"/>
+        </head><body class="cp-settings"><header><nav>
+            <a t-att-href="'/odoo/stock.picking/%s' % picking.id" t-out="picking.name"/>
+            <a t-if="admin" t-att-href="'/cloudprint/settings?company=%s' % picking.company_id.id"><t t-out="t('languageSettings')"/> · <t t-out="print_lang"/></a>
+            <a t-att-href="'/cloudprint/stock/%s/slip.pdf' % picking.id" t-out="t('openPdf')"/>
+        </nav></header><iframe class="cp-pdf" t-att-title="t('slip')" t-att-src="'/cloudprint/stock/%s/slip.pdf' % picking.id"></iframe></body></html>
+    </template>
+</odoo>

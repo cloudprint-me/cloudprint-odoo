@@ -1,0 +1,28 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 110
+extend-exclude = [".local"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+"__manifest__.py" = ["B018"]  # Odoo manifests are dictionary literals.
+
+[tool.ruff.lint.isort]
+known-third-party = ["odoo"]
+
+[tool.coverage.run]
+branch = true
+source = ["addons/cloudprint_stock"]
+omit = ["*/tests/*"]
+data_file = ".local/.coverage"
+
+[tool.coverage.report]
+precision = 2
+fail_under = 85
+show_missing = true
+
+[tool.coverage.xml]
+output = ".local/coverage.xml"

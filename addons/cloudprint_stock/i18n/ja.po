@@ -1,0 +1,69 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo 19.0\n"
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.stock_settings_cloudprint
+msgid "Packing slip"
+msgstr "ピッキングリスト"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.stock_settings_cloudprint
+msgid "Set up CloudPrint"
+msgstr "CloudPrint を設定"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+msgid "Test environment · no paper used"
+msgstr "テスト環境 · 用紙は消費しません"
+
+#. module: cloudprint_stock
+#. odoo-python
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+#: code:addons/cloudprint_stock/models/picking.py:0
+msgid "Print packing slip"
+msgstr "ピッキングリストを印刷"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+msgid "Open PDF · A4"
+msgstr "PDF を開く · A4"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+msgid "Retry sending"
+msgstr "再送信"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.print_wizard_form
+msgid "Printer for this job"
+msgstr "このジョブのプリンター"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.print_wizard_form
+msgid "Send to printer"
+msgstr "プリンターに送信"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.print_wizard_form
+msgid "Cancel"
+msgstr "キャンセル"
+
+#. module: cloudprint_stock
+#: model:ir.model.fields.selection,name:cloudprint_stock.selection__cloudprint_stock_job__state__queued
+msgid "Queued"
+msgstr "待機中"
+
+#. module: cloudprint_stock
+#: model:ir.model.fields.selection,name:cloudprint_stock.selection__cloudprint_stock_job__state__accepted
+msgid "Accepted by CloudPrint"
+msgstr "CloudPrint が受付済み"
+
+#. module: cloudprint_stock
+#: model:ir.model.fields.selection,name:cloudprint_stock.selection__cloudprint_stock_job__state__error
+msgid "Sending failed"
+msgstr "送信失敗"

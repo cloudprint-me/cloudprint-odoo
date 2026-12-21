@@ -1,0 +1,32 @@
+services:
+  db:
+    network_mode: none
+    image: ${TEST_POSTGRES_IMAGE:-postgres:18.4-bookworm}
+    environment:
+      POSTGRES_DB: cp_test
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: local-test
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "odoo", "-d", "cp_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  tests:
+    network_mode: service:db
+    image: ${ODOO_IMAGE:-odoo:19.0}
+    user: ${TEST_USER:-odoo}
+    working_dir: /workspace
+    entrypoint: []
+    environment:
+      PGHOST: 127.0.0.1
+      PGUSER: odoo
+      PGPASSWORD: local-test
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ../addons:/workspace/addons:ro
+      - ../packaging:/workspace/packaging:ro
+      - ../dev:/workspace/dev:ro
+      - ../pyproject.toml:/workspace/pyproject.toml:ro
+      - ../.local:/workspace/.local

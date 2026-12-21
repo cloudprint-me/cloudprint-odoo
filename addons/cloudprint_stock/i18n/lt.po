@@ -1,0 +1,69 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo 19.0\n"
+"Language: lt\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.stock_settings_cloudprint
+msgid "Packing slip"
+msgstr "Surinkimo lapas"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.stock_settings_cloudprint
+msgid "Set up CloudPrint"
+msgstr "Nustatyti „CloudPrint“"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+msgid "Test environment · no paper used"
+msgstr "Bandomoji aplinka · popierius nenaudojamas"
+
+#. module: cloudprint_stock
+#. odoo-python
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+#: code:addons/cloudprint_stock/models/picking.py:0
+msgid "Print packing slip"
+msgstr "Spausdinti surinkimo lapą"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+msgid "Open PDF · A4"
+msgstr "Atverti PDF · A4"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.picking_cloudprint_form
+msgid "Retry sending"
+msgstr "Siųsti dar kartą"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.print_wizard_form
+msgid "Printer for this job"
+msgstr "Šios užduoties spausdintuvas"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.print_wizard_form
+msgid "Send to printer"
+msgstr "Siųsti į spausdintuvą"
+
+#. module: cloudprint_stock
+#: model_terms:ir.ui.view,arch_db:cloudprint_stock.print_wizard_form
+msgid "Cancel"
+msgstr "Atšaukti"
+
+#. module: cloudprint_stock
+#: model:ir.model.fields.selection,name:cloudprint_stock.selection__cloudprint_stock_job__state__queued
+msgid "Queued"
+msgstr "Eilėje"
+
+#. module: cloudprint_stock
+#: model:ir.model.fields.selection,name:cloudprint_stock.selection__cloudprint_stock_job__state__accepted
+msgid "Accepted by CloudPrint"
+msgstr "Priimta CloudPrint"
+
+#. module: cloudprint_stock
+#: model:ir.model.fields.selection,name:cloudprint_stock.selection__cloudprint_stock_job__state__error
+msgid "Sending failed"
+msgstr "Siuntimo klaida"

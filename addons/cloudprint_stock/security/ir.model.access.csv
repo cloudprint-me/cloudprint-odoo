@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_cp_job,Print job,model_cloudprint_stock_job,stock.group_stock_user,1,0,0,0
+access_cp_wizard,Print wizard,model_cloudprint_stock_wizard,stock.group_stock_user,1,1,0,0
+access_cp_option,Printer option,model_cloudprint_stock_option,stock.group_stock_user,1,0,0,0
+access_retired_system,Retired connection,model_cloudprint_stock_retired,base.group_system,1,0,0,0

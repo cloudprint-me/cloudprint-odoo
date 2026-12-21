@@ -1,0 +1,53 @@
+@font-face {
+    font-family: CPOnest;
+    src: url('/cloudprint_stock/static/src/Onest-Latin.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+}
+@font-face {
+    font-family: CPOnest;
+    src: url('/cloudprint_stock/static/src/Onest-Cyrillic.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+    unicode-range: U+0400-052F;
+}
+.cp-odoo-card, .cp-odoo-picker {
+    font-family: CPOnest, system-ui, sans-serif;
+    color: #202b35;
+}
+.cp-odoo-card {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    background: #f3f8fc;
+    border: 1px solid #cedfe9;
+    border-radius: 20px;
+    padding: 18px 24px;
+    margin: 14px 0 24px;
+}
+.cp-odoo-art { width: 74px; max-width: 32%; height: auto; }
+.cp-odoo-main { flex: 1 1 290px; min-width: 0; }
+.cp-odoo-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; font-size: 19px; font-weight: 700; }
+.cp-odoo-title span, .cp-odoo-mode { font-size: 13px; font-weight: 500; color: #4a6374; }
+.cp-odoo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+button.cp-odoo-primary, button.cp-odoo-secondary {
+    display: inline-flex; gap: 7px; align-items: center; justify-content: center;
+    min-height: 40px; padding: 8px 14px; border-radius: 10px; font-weight: 650;
+}
+button.cp-odoo-primary { background: #176da9; color: white; border: 1px solid #176da9; }
+button.cp-odoo-primary:hover { background: #115987; color: white; }
+button.cp-odoo-secondary { background: white; color: #294354; border: 1px solid #afc7d7; }
+button.cp-odoo-secondary:hover { background: #edf5fa; }
+button.cp-odoo-primary:focus-visible, button.cp-odoo-secondary:focus-visible { outline: 3px solid #87bce2; outline-offset: 2px; }
+.cp-odoo-status { font-size: 13px; color: #3a5669; margin-top: 10px; overflow-wrap: anywhere; }
+.cp-odoo-status .o_field_widget { margin-bottom: 0; }
+.cp-odoo-picker .o_field_radio { display: block; margin-top: 14px; }
+.cp-odoo-picker .form-check { padding: 11px 15px 11px 36px; border: 1px solid #c8d9e4; border-radius: 10px; margin-bottom: 7px; }
+.cp-odoo-picker .form-check:has(input:checked) { border-color: #176da9; background: #eff7fc; }
+.cp-odoo-picker .form-check-input:checked { background-color: #176da9; border-color: #176da9; }
+@media (max-width: 550px) {
+    .cp-odoo-card { padding: 16px; }
+    .cp-odoo-art { width: 54px; }
+}
+.cp-odoo-title .cp-title-label { font: inherit; color: inherit; }
