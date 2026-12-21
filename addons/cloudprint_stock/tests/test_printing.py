@@ -32,7 +32,7 @@ class TestPrinting(TransactionCase):
                 "cp_link_secret": "b" * 64,
                 "cp_link_demo": True,
                 "cp_endpoint_key": cls.endpoints.key,
-                "cp_account_id": "minsk",
+                "cp_account_id": "warehouse",
                 "cp_default_printer": PRINTER,
             }
         )
@@ -141,7 +141,7 @@ class TestPrinting(TransactionCase):
     def test_changed_account_rejects_open_wizard_and_queued_job(self):
         wizard = self.wizard()
         self.wizard().action_send()
-        self.company.cp_account_id = "brest"
+        self.company.cp_account_id = "workshop"
         with self.assertRaises(UserError):
             wizard.action_send()
         self.dispatch()
@@ -271,7 +271,7 @@ class TestPrinting(TransactionCase):
                 "cp_link_secret": "b" * 64,
                 "cp_link_demo": True,
                 "cp_endpoint_key": self.endpoints.key,
-                "cp_account_id": "minsk",
+                "cp_account_id": "warehouse",
                 "cp_print_lang": "ja",
             }
         )
@@ -347,7 +347,7 @@ class TestPrinting(TransactionCase):
         job = self.picking.cp_job_id
         self.receipt = requests.Timeout()
         self.dispatch()
-        self.company.cp_account_id = "brest"
+        self.company.cp_account_id = "workshop"
         with self.assertRaises(UserError):
             self.wizard().action_send()
         with self.assertRaises(UserError):

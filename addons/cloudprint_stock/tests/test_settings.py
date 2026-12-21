@@ -70,8 +70,8 @@ class TestSettings(HttpCase):
             "status": "connected",
             "route": self.endpoints.route,
             "demo": True,
-            "account": "minsk",
-            "name": "Минск",
+            "account": "warehouse",
+            "name": "Склад",
         }
         with patch("requests.request", return_value=response(reply)) as http:
             self.complete()
@@ -79,10 +79,12 @@ class TestSettings(HttpCase):
         self.assertEqual(http.call_count, 1)
         self.company.invalidate_recordset()
         self.assertEqual(self.company.cp_link_id, self.flow)
+        self.assertEqual(self.company.cp_account_id, "warehouse")
+        self.assertEqual(self.company.cp_account_name, "Склад")
 
     def test_incomplete_claim_does_not_link_an_unnamed_account(self):
         self.start()
-        reply = {"status": "connected", "route": self.endpoints.route, "demo": True, "account": "minsk"}
+        reply = {"status": "connected", "route": self.endpoints.route, "demo": True, "account": "warehouse"}
         with patch("requests.request", return_value=response(reply)):
             self.complete()
         self.company.invalidate_recordset()
@@ -108,8 +110,8 @@ class TestSettings(HttpCase):
                     "status": "connected",
                     "route": "untrusted",
                     "demo": True,
-                    "account": "minsk",
-                    "name": "Minsk",
+                    "account": "warehouse",
+                    "name": "Warehouse",
                 }
             ),
         ):
@@ -160,8 +162,8 @@ class TestSettings(HttpCase):
             "status": "connected",
             "route": self.endpoints.route,
             "demo": True,
-            "account": "minsk",
-            "name": "Minsk",
+            "account": "warehouse",
+            "name": "Warehouse",
         }
         with patch("requests.request", return_value=response(reply)):
             self.complete()
@@ -211,6 +213,8 @@ class TestSettings(HttpCase):
             self.assertIn(RECEIPT, self.url_open(self.settings).text)
         submit("disconnect")
         self.assertFalse(self.company.cp_link_id)
+        self.assertFalse(self.company.cp_account_id)
+        self.assertFalse(self.company.cp_account_name)
         self.assertFalse(self.company.cp_default_printer)
         self.assertEqual(self.company.cp_print_lang, "ar")
 
@@ -260,7 +264,7 @@ class TestSettings(HttpCase):
                 "cp_link_secret": "d" * 64,
                 "cp_link_demo": True,
                 "cp_endpoint_key": self.endpoints.key,
-                "cp_account_id": "minsk",
+                "cp_account_id": "warehouse",
                 "cp_default_printer": PRINTER,
             }
         )
@@ -269,13 +273,16 @@ class TestSettings(HttpCase):
         company = self.company.with_user(self.env.ref("base.user_admin"))
         labels = catalog("en")
         self.set_connection("c" * 48)
-        for flow, account, expected_printer in (("a" * 48, "minsk", PRINTER), ("b" * 48, "brest", False)):
+        for flow, account, name, expected_printer in (
+            ("a" * 48, "warehouse", "Warehouse", PRINTER),
+            ("b" * 48, "workshop", "Workshop", False),
+        ):
             claim = {
                 "status": "connected",
                 "route": self.endpoints.route,
                 "demo": True,
                 "account": account,
-                "name": account,
+                "name": name,
             }
             with patch("requests.request", side_effect=[response({"id": flow}), response(claim)]) as http:
                 pending = start_connection(
@@ -285,6 +292,8 @@ class TestSettings(HttpCase):
                 with self.assertRaises(UserError):
                     complete_connection(company, pending, labels)
                 self.assertEqual(http.call_count, 2)
+            self.assertEqual(company.cp_account_id, account)
+            self.assertEqual(company.cp_account_name, name)
             self.assertEqual(company.cp_default_printer, expected_printer)
             self.assertEqual(company.cp_link_id, flow)
 
@@ -305,8 +314,8 @@ class TestSettings(HttpCase):
                 "status": "connected",
                 "route": endpoints.route,
                 "demo": True,
-                "account": "minsk",
-                "name": "Minsk",
+                "account": "warehouse",
+                "name": "Warehouse",
             }
             with patch("requests.request", side_effect=[response({"id": self.flow}), response(claim)]):
                 pending = start_connection(
@@ -398,7 +407,7 @@ class TestSettings(HttpCase):
     def test_queued_pdf_not_served_as_web_content(self):
         picking = make_picking(self.company)
         picking.env["cloudprint.stock.job"]._enqueue(
-            picking, RECEIPT, self.endpoints.key + "/minsk", PRINTER, "Warehouse"
+            picking, RECEIPT, self.endpoints.key + "/warehouse", PRINTER, "Warehouse"
         )
         job = picking.cp_job_id
         self.assertTrue(job.payload)
