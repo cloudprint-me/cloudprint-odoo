@@ -4,7 +4,6 @@
   "login": "تسجيل الدخول إلى CloudPrint",
   "continue": "المتابعة إلى CloudPrint",
   "demo": "بيئة تجريبية · لا يُستهلك الورق",
-  "region": "منطقة الحساب",
   "switchAccount": "الدخول بحساب آخر",
   "connect": "ربط CloudPrint",
   "disconnect": "قطع اتصال Odoo",

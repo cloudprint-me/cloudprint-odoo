@@ -10,7 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 MODULE = Path(__file__).resolve().parents[1] / "addons" / "cloudprint_stock"
 DEFAULT_OUTPUT = Path(".local/dist/cloudprint_stock.zip")
-connector_origin = runpy.run_path(str(MODULE / "origin.py"))["connector_origin"]
+service_origin = runpy.run_path(str(MODULE / "origin.py"))["service_origin"]
 
 # Ship only runtime files and their licenses, including from a local development checkout.
 FILES = """
@@ -38,7 +38,7 @@ def package_files(origin: str | None) -> dict[str, bytes]:
             raise ValueError(f"Missing file or symlink: {name}")
         files[name] = source.read_bytes()
     if origin is not None:
-        files["defaults.py"] = f"CONNECTOR_URL = {connector_origin(origin)!r}\n".encode()
+        files["defaults.py"] = f"CONNECTOR_URL = {service_origin(origin)!r}\n".encode()
 
     manifest = ast.literal_eval(files["__manifest__.py"].decode())
     for resource in manifest["data"] + manifest["assets"]["web.assets_backend"]:

@@ -1,4 +1,5 @@
 import os
+from hashlib import sha256
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -7,16 +8,20 @@ from odoo.exceptions import UserError
 from odoo.tests import TransactionCase
 
 from ..client import PrintClient
-from ..config import connector_url
+from ..config import Endpoints, connector_url
 from .common import PRINTER, printer, response
 
 
 class TestClient(TransactionCase):
     def setUp(self):
         super().setUp()
-        self.enterContext(patch.dict(os.environ, CLOUDPRINT_MODE="demo"))
+        self.enterContext(
+            patch.dict(
+                os.environ, CLOUDPRINT_MODE="demo", CLOUDPRINT_CONNECTOR_PUBLIC="http://127.0.0.1:8193"
+            )
+        )
         self.http = self.enterContext(patch("requests.request"))
-        self.client = PrintClient("by", "short-lived")
+        self.client = PrintClient(Endpoints(self.env), "short-lived")
 
     def test_pagination(self):
         second = str(uuid4())
@@ -87,7 +92,67 @@ class TestClient(TransactionCase):
             ):
                 with patch.dict(os.environ, CLOUDPRINT_CONNECTOR_API=invalid), self.assertRaises(UserError):
                     connector_url(self.env)
+        with (
+            patch.dict(os.environ, CLOUDPRINT_CONNECTOR_API="https://other.example.test"),
+            self.assertRaises(UserError),
+        ):
+            Endpoints(self.env)
         for token in ("", "a\nb", None):
             with self.assertRaises(UserError):
-                PrintClient("by", token)
+                PrintClient(Endpoints(self.env), token)
         self.http.assert_not_called()
+
+    def test_only_server_origins_control_print_requests(self):
+        with patch.dict(
+            os.environ, CLOUDPRINT_MODE="live", CLOUDPRINT_CONNECTOR_PUBLIC="https://store.example.test"
+        ):
+            os.environ.pop("CLOUDPRINT_API_URL", None)
+            os.environ.pop("CLOUDPRINT_ACCOUNT_URL", None)
+            default = Endpoints(self.env)
+            self.assertEqual(default.api, "https://public-api.cloudprint.me")
+            self.assertEqual(
+                default.route,
+                sha256(b"https://public-api.cloudprint.me\nhttps://my.cloudprint.me").hexdigest(),
+            )
+            with patch.dict(
+                os.environ,
+                CLOUDPRINT_API_URL="https://API.example.test:8443/",
+                CLOUDPRINT_ACCOUNT_URL="https://login.example.test:443/",
+            ):
+                custom = Endpoints(self.env)
+                self.assertEqual(
+                    custom.route,
+                    sha256(b"https://api.example.test:8443\nhttps://login.example.test").hexdigest(),
+                )
+                self.http.return_value = response(
+                    {"printers": [], "next_cursor": None, "api_url": "https://other.example.test"}
+                )
+                PrintClient(custom, "token").printers()
+                self.assertEqual(self.http.call_args.args[1], "https://api.example.test:8443/api/v1/printers")
+            for key in ("CLOUDPRINT_API_URL", "CLOUDPRINT_ACCOUNT_URL"):
+                for value in (
+                    "",
+                    "http://localhost",
+                    "https://name:key@api.example.test",
+                    "https://example.test/a",
+                    "https://example.test?x",
+                    "https://example.test#",
+                    "https://example.test:",
+                    "https://example..test",
+                ):
+                    with (
+                        self.subTest(key=key, value=value),
+                        patch.dict(os.environ, {key: value}),
+                        self.assertRaises(UserError),
+                    ):
+                        Endpoints(self.env)
+        with patch.dict(
+            os.environ,
+            CLOUDPRINT_API_URL="https://api.example.test",
+            CLOUDPRINT_ACCOUNT_URL="https://login.example.test",
+        ):
+            self.assertEqual(Endpoints(self.env).api, "http://demo-cloudprint:8192")
+            self.assertEqual(
+                Endpoints(self.env).route,
+                sha256(b"http://demo-cloudprint:8192\nhttp://127.0.0.1:8192").hexdigest(),
+            )

@@ -23,10 +23,18 @@ Extract the ZIP on the server. For example, if `/opt/odoo/custom-addons` is on `
 1. Ask your integration operator for the connection service’s HTTPS address. The service runs separately from Odoo. The add-on can preview a packing slip without it.
 2. As an administrator in developer mode, go to **Settings → Technical → Parameters → System Parameters**. Create or edit `cloudprint_stock.connector_url`. Enter the supplied HTTPS origin, such as `https://connector.example.org`, with no path, query or credentials. This setting applies to the database.
 3. Select the company and open **Inventory → Configuration → CloudPrint**. The Configuration menu requires Inventory manager access. Administrators with Inventory access can also click **Set up CloudPrint** on an outgoing delivery.
-4. Check the company name and account region. Click **Sign in to CloudPrint**, verify the Odoo address and approve access to printers, documents and print jobs. Finish in the same browser within ten minutes before connecting another company.
+4. Check the company name. Click **Sign in to CloudPrint**, verify the Odoo address and approve access to printers, documents and print jobs. Finish in the same browser within ten minutes before connecting another company.
 5. Check **Connected account**, select an online printer and click **Save printer**. Under **Print language**, **Automatic** uses the company language. You can choose a different language for the PDF.
 
-When changing accounts, use **Manage account**. Changing the account or region clears the saved printer. Reconnecting the same account in the same region keeps it. Resolve outstanding jobs before disconnecting.
+When changing accounts, use **Manage account**. Changing accounts clears the saved printer. Signing back in to the same account with the same server settings keeps it. Resolve outstanding jobs before disconnecting.
+
+### Server addresses
+
+Odoo uses `https://public-api.cloudprint.me` for printing and the connection service opens `https://my.cloudprint.me` for sign-in. Leave these defaults in place unless your operator provides a different pair of trusted addresses.
+
+For a custom deployment, set `CLOUDPRINT_API_URL` and `CLOUDPRINT_ACCOUNT_URL` in the Odoo server environment. Use complete HTTPS origins, with an optional port and no credentials, path, query or fragment. The operator must configure the same addresses on the connection service.
+
+Resolve pending jobs before changing any address, including the connection service address. Restart the Odoo workers after a change and sign in again for each company. To retry an earlier job, restore its original addresses and account first.
 
 ## Try a delivery
 
@@ -40,7 +48,7 @@ To check the destination, click **Print packing slip**. Review the selected prin
 | --- | --- |
 | Missing packing slip controls | Check that the delivery is outgoing and has not been cancelled. Activate its company and check your Inventory access. |
 | **Open PDF · A4** is available but **Print packing slip** is missing | Ask an administrator to connect CloudPrint for this company. Sending also requires permission to edit the delivery. |
-| No printers | Check the account and region. Confirm that the printer works locally and that CloudPrint Agent is connected to that account. Click **Refresh**. |
+| No printers | Check that you signed in to the correct account. Confirm that the printer works locally and that CloudPrint Agent is connected to that account. Click **Refresh**. |
 | **Queued** | Refresh the delivery. If it stays queued, ask the administrator to check the Odoo scheduler. |
 | **Sending failed** after a timeout, conflict, server error or missing receipt | Check the [CloudPrint queue](https://my.cloudprint.me/) before trying again. If needed, the original sender can click **Retry sending**. Restore the original account first if it changed. Odoo reuses the saved PDF, printer and idempotency key even if the delivery has changed. |
 | CloudPrint explicitly rejected the first document submission | For HTTP 400, 413, 415 or 422 on the first print request, review the PDF and printer. Correct the delivery if necessary and use **Print packing slip** again. Odoo creates a new PDF and key. |

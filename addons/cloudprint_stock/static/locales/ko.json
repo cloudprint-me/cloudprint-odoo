@@ -4,7 +4,6 @@
   "login": "CloudPrint 로그인",
   "continue": "CloudPrint로 계속",
   "demo": "테스트 환경 · 용지를 사용하지 않음",
-  "region": "계정 지역",
   "switchAccount": "다른 계정으로 로그인",
   "connect": "CloudPrint 연결",
   "disconnect": "Odoo 연결 해제",

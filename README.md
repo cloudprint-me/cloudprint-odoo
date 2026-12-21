@@ -3,7 +3,7 @@
 # CloudPrint for Odoo
 
 [![CI](https://github.com/cloudprint-me/cloudprint-odoo/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/cloudprint-me/cloudprint-odoo/actions/workflows/ci.yml?query=branch%3Amain) [![Odoo 19.0](https://img.shields.io/badge/Odoo-19.0-714B67)](https://www.odoo.com/documentation/19.0/) [![License: LGPL-3.0-only](https://img.shields.io/badge/license-LGPL--3.0--only-blue.svg)](https://github.com/cloudprint-me/cloudprint-odoo/blob/main/LICENSE)
-[![Coverage 94.79%](https://img.shields.io/badge/coverage-94.79%25-blue)](https://github.com/cloudprint-me/cloudprint-odoo/actions/workflows/ci.yml?query=branch%3Amain)
+[![Coverage 94.43%](https://img.shields.io/badge/coverage-94.43%25-blue)](https://github.com/cloudprint-me/cloudprint-odoo/actions/workflows/ci.yml?query=branch%3Amain)
 
 Preview and print A4 packing slips from outgoing deliveries in Odoo Inventory. Save a default printer for each company or choose another one for a single delivery.
 
@@ -33,7 +33,7 @@ Open **Inventory → Operations → Deliveries** and select an outgoing delivery
 
 1. [Connect CloudPrint Agent](https://cloudprint.me/docs/getting-started/) on a computer that can print to the device locally.
 2. As an Odoo administrator, set the [system parameter](https://github.com/cloudprint-me/cloudprint-odoo/blob/main/docs/odoo.md#connect-each-company) `cloudprint_stock.connector_url` to the HTTPS address supplied by your integration operator. [Contact support](mailto:support@cloudprint.me) if you need the address.
-3. Switch to the delivery’s company. Open **Inventory → Configuration → CloudPrint**, choose the account region and click **Sign in to CloudPrint**. Approve access with the same account you linked to the computer.
+3. Switch to the delivery’s company. Open **Inventory → Configuration → CloudPrint** and click **Sign in to CloudPrint**. Approve access with the same account you linked to the computer.
 4. Choose the printer and click **Save printer**. Skip **Test print** unless you want to send a real test page.
 
 ## Print one packing slip

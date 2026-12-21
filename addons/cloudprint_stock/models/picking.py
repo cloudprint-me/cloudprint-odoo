@@ -21,7 +21,10 @@ class Picking(models.Model):
     cp_enabled = fields.Boolean(compute="_compute_cp_mode")
 
     @api.depends(
-        "company_id.cp_link_id", "company_id.cp_link_demo", "company_id.cp_region", "company_id.cp_account_id"
+        "company_id.cp_link_id",
+        "company_id.cp_link_demo",
+        "company_id.cp_endpoint_key",
+        "company_id.cp_account_id",
     )
     def _compute_cp_mode(self):
         for record in self:

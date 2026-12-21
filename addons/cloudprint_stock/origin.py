@@ -1,20 +1,30 @@
 """Shared by Odoo and the standalone package builder (no Odoo imports)."""
 
 import re
+from ipaddress import IPv6Address
 from urllib.parse import urlsplit
 
 
-def connector_origin(value: str, *, demo: bool = False) -> str:
-    if not value or re.search(r"[\s\x00-\x1f\x7f\\@?#%]", value):
-        raise ValueError("Invalid connector origin")
+def service_origin(value: str, *, demo: bool = False) -> str:
+    if not value or not value.isascii() or re.search(r"[\s\x00-\x1f\x7f\\@?#%]", value):
+        raise ValueError("Invalid service origin")
     url = urlsplit(value)
-    local = demo and url.scheme == "http" and url.hostname in {"127.0.0.1", "localhost", "connector"}
-    if (
-        not url.hostname
-        or url.netloc.endswith(":")
-        or url.port == 0
-        or url.path not in ("", "/")
-        or not (local or url.scheme == "https")
+    host = url.hostname
+    if not host or url.path not in ("", "/") or url.port == 0:
+        raise ValueError("Invalid service origin")
+    if demo:
+        if url.scheme != "http" or host not in {"127.0.0.1", "localhost", "connector"}:
+            raise ValueError("Invalid demo origin")
+    elif url.scheme != "https":
+        raise ValueError("HTTPS required")
+    if ":" in host:
+        IPv6Address(host)
+        host = f"[{host}]"
+    elif len(host) > 253 or not all(
+        re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label) for label in host.split(".")
     ):
-        raise ValueError("Invalid connector origin")
-    return value.removesuffix("/")
+        raise ValueError("Invalid service host")
+    port = f":{url.port}" if url.port else ""
+    if url.netloc.lower() != host + port:
+        raise ValueError("Invalid service authority")
+    return f"{url.scheme}://{host}" + ("" if port == ":443" and not demo else port)

@@ -7,7 +7,7 @@ from uuid import UUID
 import requests
 from odoo.exceptions import UserError
 
-from .config import connector_url, demo_mode
+from .config import Endpoints
 
 
 class CloudPrintHTTPError(UserError):
@@ -35,9 +35,9 @@ def _request(method: str, url: str, *, expected: int = 200, **kwargs: Any) -> di
         raise UserError("Не удалось получить ответ от CloudPrint. Повторите попытку.") from None
 
 
-def connector(env, path: str, secret: str, body: dict | None = None) -> dict:
+def connector(endpoints: Endpoints, path: str, secret: str, body: dict | None = None) -> dict:
     return _request(
-        "POST", connector_url(env) + path, headers={"Authorization": "Bearer " + secret}, json=body or {}
+        "POST", endpoints.connector + path, headers={"Authorization": "Bearer " + secret}, json=body or {}
     )
 
 
@@ -62,11 +62,10 @@ def _printer(data: dict) -> Printer:
 
 
 class PrintClient:
-    def __init__(self, region: str, token: str):
-        if region not in {"by", "me"} or not isinstance(token, str) or not re.fullmatch(r"[!-~]+", token):
+    def __init__(self, endpoints: Endpoints, token: str):
+        if not isinstance(token, str) or not re.fullmatch(r"[!-~]+", token):
             raise UserError("CloudPrint не вернул токен доступа.")
-        origin = "http://demo-cloudprint:8192" if demo_mode() else "https://public-api.cloudprint." + region
-        self._api = origin + "/api/v1"
+        self._api = endpoints.api + "/api/v1"
         self._headers = {"Authorization": f"Bearer {token}"}
 
     def printers(self) -> dict[str, Printer]:

@@ -8,6 +8,7 @@ from odoo import Command
 from odoo.exceptions import AccessError, LockError, UserError
 from odoo.tests import TransactionCase, new_test_user
 
+from ..config import Endpoints
 from .common import PRINTER, RECEIPT, make_picking, printer, response
 
 
@@ -15,13 +16,22 @@ class TestPrinting(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.enterClassContext(
+            patch.dict(
+                os.environ,
+                CLOUDPRINT_MODE="demo",
+                CLOUDPRINT_CONNECTOR_API="http://connector:8193",
+                CLOUDPRINT_CONNECTOR_PUBLIC="http://127.0.0.1:8193",
+            )
+        )
+        cls.endpoints = Endpoints(cls.env)
         cls.company = cls.env.company
         cls.company.write(
             {
                 "cp_link_id": "a" * 48,
                 "cp_link_secret": "b" * 64,
                 "cp_link_demo": True,
-                "cp_region": "by",
+                "cp_endpoint_key": cls.endpoints.key,
                 "cp_account_id": "minsk",
                 "cp_default_printer": PRINTER,
             }
@@ -32,9 +42,6 @@ class TestPrinting(TransactionCase):
 
     def setUp(self):
         super().setUp()
-        self.enterContext(
-            patch.dict(os.environ, CLOUDPRINT_MODE="demo", CLOUDPRINT_CONNECTOR_API="http://connector:8193")
-        )
         self.device = printer()
         self.receipt = response({"print_job_id": RECEIPT, "printer_id": PRINTER.upper()}, 201)
         self.sent = []
@@ -45,7 +52,7 @@ class TestPrinting(TransactionCase):
         self.assertEqual(kwargs["timeout"], (5, 25))
         if url.endswith("/token"):
             self.assertEqual(kwargs["headers"]["Authorization"], "Bearer " + "b" * 64)
-            return response({"token": "short-lived"})
+            return response({"token": "short-lived", "route": self.endpoints.route})
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer short-lived")
         if url.endswith("/printers"):
             return response({"printers": [self.device], "next_cursor": None})
@@ -141,6 +148,50 @@ class TestPrinting(TransactionCase):
         self.assertEqual(len(self.sent), 0)
         self.assertEqual(self.picking.cp_state, "error")
 
+    def test_changed_destinations_block_queued_job_even_after_reconnecting_same_account(self):
+        with patch.dict(
+            os.environ,
+            CLOUDPRINT_MODE="live",
+            CLOUDPRINT_CONNECTOR_API="https://connector.example.test",
+            CLOUDPRINT_CONNECTOR_PUBLIC="https://connect.example.test",
+        ):
+            original = Endpoints(self.env)
+            self.company.write({"cp_link_demo": False, "cp_endpoint_key": original.key})
+            self.endpoints = original
+            self.wizard().action_send()
+            job = self.picking.cp_job_id.sudo()
+            saved = (job.request_key, job.payload)
+            self.http.reset_mock()
+            for key in (
+                "CLOUDPRINT_API_URL",
+                "CLOUDPRINT_ACCOUNT_URL",
+                "CLOUDPRINT_CONNECTOR_PUBLIC",
+                "CLOUDPRINT_CONNECTOR_API",
+            ):
+                with self.subTest(key=key), patch.dict(os.environ, {key: "https://new.example.test"}):
+                    self.assertFalse(self.company._cp_identity())
+                    with self.assertRaises(UserError):
+                        self.company._cp_client()
+            with patch.dict(os.environ, CLOUDPRINT_API_URL="https://new.example.test"):
+                self.company.cp_endpoint_key = Endpoints(self.env).key
+                self.dispatch()
+                self.assertEqual(job.state, "error")
+                with self.assertRaises(UserError):
+                    self.picking.action_cp_retry()
+                self.assertTrue(saved == (job.request_key, job.payload))
+            self.http.assert_not_called()
+            self.company.cp_endpoint_key = original.key
+            self.picking.action_cp_retry()
+            self.assertEqual(job.state, "queued")
+
+    def test_token_with_wrong_or_missing_route_never_reaches_a_printer(self):
+        for extra in ({}, {"route": "unexpected", "api_url": "https://other.example.test"}):
+            self.http.reset_mock()
+            self.http.side_effect = [response({"token": "short-lived", **extra})]
+            with self.assertRaises(UserError):
+                self.wizard()
+            self.assertEqual(self.http.call_count, 1)
+
     def test_unrelated_company(self):
         company = self.env["res.company"].create({"name": "Second"})
         picking = (
@@ -219,7 +270,7 @@ class TestPrinting(TransactionCase):
                 "cp_link_id": "c" * 48,
                 "cp_link_secret": "b" * 64,
                 "cp_link_demo": True,
-                "cp_region": "by",
+                "cp_endpoint_key": self.endpoints.key,
                 "cp_account_id": "minsk",
                 "cp_print_lang": "ja",
             }
@@ -262,7 +313,7 @@ class TestPrinting(TransactionCase):
 
     def test_missing_printers_and_mode_mismatch_do_not_open_wizard(self):
         self.http.side_effect = [
-            response({"token": "short-lived"}),
+            response({"token": "short-lived", "route": self.endpoints.route}),
             response({"printers": [], "next_cursor": None}),
         ]
         with self.assertRaises(UserError):
@@ -316,6 +367,8 @@ class TestPrinting(TransactionCase):
         company = self.company.with_user(self.env.ref("base.user_admin"))
         with self.assertRaises(AccessError):
             company.write({"cp_account_id": "unrelated"})
+        with self.assertRaises(AccessError):
+            company.write({"cp_endpoint_key": "unrelated"})
 
     def test_moving_a_draft_does_not_expose_previous_company_job(self):
         self.wizard().action_send()

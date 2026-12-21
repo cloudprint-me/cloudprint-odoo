@@ -7,7 +7,7 @@ from odoo.http import request
 from werkzeug.exceptions import Forbidden
 
 from . import connection
-from .config import connector_url, demo_mode
+from .config import Endpoints, demo_mode
 from .locales import LANGUAGES, catalog, language
 
 
@@ -68,6 +68,8 @@ class CloudPrintSettings(http.Controller):
         devices = {}
         error = flash.get("error")
         connected = bool(company._cp_identity())
+        if company.cp_link_id and not connected:
+            error = error or messages["reconnect"]
         if connected:
             try:
                 devices = company._cp_client().printers()
@@ -106,20 +108,20 @@ class CloudPrintSettings(http.Controller):
         return response
 
     @http.route("/cloudprint/connect/start", type="http", auth="user", methods=["POST"])
-    def start(self, company, region="by", link="", **kw):
+    def start(self, company, link="", **kw):
         company = _company(company)
         try:
             locale = _language()
             labels = catalog(locale)
-            authorize = connector_url(company.env, public=True) + "/authorize"
+            endpoints = Endpoints(company.env)
             pending = connection.start_connection(
-                company, link, region, request.httprequest.host_url.rstrip("/"), labels
+                company, link, endpoints, request.httprequest.host_url.rstrip("/"), labels
             )
             request.session["cp_pending"] = pending
             response = request.render(
                 "cloudprint_stock.start_page",
                 {
-                    "url": authorize,
+                    "url": endpoints.public + "/authorize",
                     "flow": pending["flow"],
                     "locale": locale,
                     "label": labels["continue"],

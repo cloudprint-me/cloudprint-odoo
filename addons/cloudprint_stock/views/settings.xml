@@ -32,10 +32,6 @@
     <template id="connect_form">
         <form action="/cloudprint/connect/start" method="post" class="cp-form">
             <t t-call="cloudprint_stock.common_fields"/>
-            <label><span t-out="t('region')"/><select name="region">
-                <option value="by" t-att-selected="company.cp_region != 'me'">cloudprint.by</option>
-                <option value="me" t-att-selected="company.cp_region == 'me'">cloudprint.me</option>
-            </select></label>
             <button class="cp-odoo-primary" t-out="t('switchAccount') if connected else t('login')"/>
         </form>
     </template>
@@ -64,8 +60,7 @@
             <article>
               <section t-if="not connected"><h2 t-out="t('connect')"/><p t-out="t('setupHelp')"/>
                   <t t-call="cloudprint_stock.connect_form"/></section>
-              <t t-if="connected"><section><p t-out="t('linkedAccount')"/><h2><bdi t-out="company.cp_account_name"/>
-                <small t-out="'cloudprint.' + company.cp_region"/></h2></section>
+              <t t-if="connected"><section><p t-out="t('linkedAccount')"/><h2><bdi t-out="company.cp_account_name"/></h2></section>
               <section><div class="cp-line"><h2 t-out="t('printers')"/><a t-att-href="'/cloudprint/settings?company=%s' % company.id" t-out="t('refresh')"/></div>
                 <form t-if="devices" method="post" action="/cloudprint/settings/update">
                   <t t-call="cloudprint_stock.common_fields"/><input type="hidden" name="test_key" t-att-value="test_key"/>
@@ -78,7 +73,7 @@
                   <div class="cp-actions"><button class="cp-odoo-primary" name="operation" value="printer" t-out="t('save')"/>
                     <button class="cp-odoo-secondary" name="operation" value="test" t-out="t('test')"/></div>
                 </form><p t-if="not devices and not error" t-out="t('noPrinters')"/>
-                <p><t t-out="t('printerHelp')"/> <a t-att-href="'https://cloudprint.'+company.cp_region+'/download-agent/'" target="_blank" rel="noopener" t-out="t('install')"/></p>
+                <p><t t-out="t('printerHelp')"/> <a href="https://cloudprint.me/download-agent/" target="_blank" rel="noopener" t-out="t('install')"/></p>
               </section></t>
               <section><h2 t-out="t('printLanguage')"/>
                 <form class="cp-form" method="post" action="/cloudprint/settings/update"><t t-call="cloudprint_stock.common_fields"/>
@@ -87,8 +82,8 @@
                     <option t-foreach="langs.items()" t-as="entry" t-att-value="entry[0]" t-att-selected="company.cp_print_lang == entry[0]" t-out="entry[1]"/>
                   </select><button name="operation" value="print_language" class="cp-odoo-secondary" t-out="t('saveLanguage')"/>
                 </form></section>
-              <section t-if="connected"><details><summary t-out="t('manage')"/>
-                <t t-call="cloudprint_stock.connect_form"/>
+              <section t-if="company.cp_link_id"><details><summary t-out="t('manage')"/>
+                <t t-if="connected" t-call="cloudprint_stock.connect_form"/>
                 <form method="post" action="/cloudprint/settings/update"><t t-call="cloudprint_stock.common_fields"/>
                   <button name="operation" value="disconnect" class="cp-odoo-secondary" t-out="t('disconnect')"/>
                 </form></details></section>

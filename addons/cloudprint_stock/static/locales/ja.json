@@ -4,7 +4,6 @@
   "login": "CloudPrint にログイン",
   "continue": "CloudPrint に進む",
   "demo": "テスト環境 · 用紙は消費しません",
-  "region": "アカウントの地域",
   "switchAccount": "別のアカウントでログイン",
   "connect": "CloudPrint に接続",
   "disconnect": "Odoo の接続を解除",

@@ -4,7 +4,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 from ..client import PrintClient, connector
-from ..config import demo_mode
+from ..config import Endpoints, demo_mode
 
 
 class Company(models.Model):
@@ -13,7 +13,7 @@ class Company(models.Model):
     cp_link_id = fields.Char(copy=False, groups="base.group_system")
     cp_link_secret = fields.Char(copy=False, groups=fields.NO_ACCESS)
     cp_pending_flow = fields.Char(copy=False, groups=fields.NO_ACCESS)
-    cp_region = fields.Char(copy=False, groups="base.group_system")
+    cp_endpoint_key = fields.Char(copy=False, groups="base.group_system")
     cp_link_demo = fields.Boolean(copy=False, groups="base.group_system")
     cp_account_id = fields.Char(copy=False, groups="base.group_system")
     cp_account_name = fields.Char(copy=False, groups="base.group_system")
@@ -26,32 +26,41 @@ class Company(models.Model):
         if (
             operation == "write"
             and not self.env.su
-            and field.name in {"cp_link_id", "cp_link_demo", "cp_region", "cp_account_id", "cp_account_name"}
+            and field.name
+            in {"cp_link_id", "cp_link_demo", "cp_endpoint_key", "cp_account_id", "cp_account_name"}
         ):
             return False
         return super()._has_field_access(field, operation)
 
-    def _cp_identity(self) -> str:
+    def _cp_identity(self, endpoints: Endpoints | None = None) -> str:
         company = self.sudo()
         if (
             not company
             or company.cp_link_demo != demo_mode()
-            or company.cp_region not in {"by", "me"}
+            or not company.cp_endpoint_key
             or not company.cp_account_id
             or not re.fullmatch("[a-f0-9]{48}", company.cp_link_id or "")
             or not re.fullmatch("[a-f0-9]{64}", company.cp_link_secret or "")
         ):
             return ""
-        mode = "demo" if company.cp_link_demo else "live"
-        return f"{mode}/{company.cp_region}/{company.cp_account_id}"
+        try:
+            endpoints = endpoints or Endpoints(self.env)
+        except UserError:
+            return ""
+        if company.cp_endpoint_key != endpoints.key:
+            return ""
+        return f"{endpoints.key}/{company.cp_account_id}"
 
     def _cp_client(self) -> PrintClient:
         self.ensure_one()
-        if not self._cp_identity():
+        endpoints = Endpoints(self.env)
+        if not self._cp_identity(endpoints):
             raise UserError("Подключите аккаунт CloudPrint в настройках склада.")
         company = self.sudo()
-        credentials = connector(self.env, f"/flows/{company.cp_link_id}/token", company.cp_link_secret)
-        return PrintClient(company.cp_region, credentials.get("token"))
+        credentials = connector(endpoints, f"/flows/{company.cp_link_id}/token", company.cp_link_secret)
+        if credentials.get("route") != endpoints.route:
+            raise UserError("Проверьте адреса CloudPrint на сервере и подключите аккаунт заново.")
+        return PrintClient(endpoints, credentials.get("token"))
 
     def _cp_lock(self) -> None:
         self.ensure_one()
@@ -63,7 +72,7 @@ class Company(models.Model):
         company = self.sudo()
         if company.cp_link_id and company.cp_link_id != values.get("cp_link_id"):
             self.env["cloudprint.stock.retired"]._schedule(
-                company.cp_link_id, company.cp_link_secret, company.cp_link_demo
+                company.cp_link_id, company.cp_link_secret, company.cp_endpoint_key
             )
         company.write({**values, "cp_pending_flow": False})
 
@@ -74,18 +83,24 @@ class RetiredConnection(models.Model):
 
     link = fields.Char(required=True)
     secret = fields.Char(required=True, groups=fields.NO_ACCESS)
-    demo = fields.Boolean()
+    endpoint_key = fields.Char()
 
-    def _schedule(self, link: str, secret: str, demo: bool) -> None:
-        self.sudo().create({"link": link, "secret": secret, "demo": demo})
+    def _schedule(self, link: str, secret: str, endpoint_key: str) -> None:
+        if not endpoint_key:
+            return
+        self.sudo().create({"link": link, "secret": secret, "endpoint_key": endpoint_key})
         self.env.ref("cloudprint_stock.cron_dispatch").sudo()._trigger()
 
     def _revoke(self) -> None:
-        for old in self.search([("demo", "=", demo_mode())], order="write_date, id", limit=20):
+        try:
+            endpoints = Endpoints(self.env)
+        except UserError:
+            return
+        for old in self.search([("endpoint_key", "=", endpoints.key)], order="write_date, id", limit=20):
             if not old.try_lock_for_update():
                 continue
             try:
-                reply = connector(self.env, f"/flows/{old.link}/disconnect", old.secret)
+                reply = connector(endpoints, f"/flows/{old.link}/disconnect", old.secret)
             except UserError:
                 reply = {}
             if reply.get("ok") is True:

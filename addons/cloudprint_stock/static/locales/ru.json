@@ -4,7 +4,6 @@
   "login": "Вход в CloudPrint",
   "continue": "Продолжить в CloudPrint",
   "demo": "Тестовый стенд · без расхода бумаги",
-  "region": "Регион аккаунта",
   "switchAccount": "Войти в другой аккаунт",
   "connect": "Подключить CloudPrint",
   "disconnect": "Отключить Odoo",

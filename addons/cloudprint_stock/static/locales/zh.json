@@ -4,7 +4,6 @@
   "login": "登录 CloudPrint",
   "continue": "继续前往 CloudPrint",
   "demo": "测试环境 · 不消耗纸张",
-  "region": "账户地区",
   "switchAccount": "登录其他账户",
   "connect": "连接 CloudPrint",
   "disconnect": "断开 Odoo 连接",

@@ -4,7 +4,6 @@
   "login": "Connexion à CloudPrint",
   "continue": "Continuer vers CloudPrint",
   "demo": "Environnement de test · sans papier",
-  "region": "Région du compte",
   "switchAccount": "Se connecter à un autre compte",
   "connect": "Connecter CloudPrint",
   "disconnect": "Déconnecter Odoo",

@@ -6,6 +6,7 @@ from lxml import html
 from odoo.exceptions import UserError
 from odoo.tests import HttpCase, new_test_user
 
+from ..config import Endpoints
 from ..connection import complete_connection, start_connection
 from ..locales import catalog
 from .common import PRINTER, RECEIPT, make_picking, printer, response
@@ -26,21 +27,30 @@ class TestSettings(HttpCase):
         self.company = self.env.company
         self.settings = f"/cloudprint/settings?company={self.company.id}"
         self.flow = "a" * 48
+        self.endpoints = Endpoints(self.env)
 
     def start(self):
         page = self.url_open(self.settings)
         self.assertEqual(page.status_code, 200)
-        csrf = html.fromstring(page.content).xpath('//input[@name="csrf_token"]/@value')[0]
-        with patch("requests.request", return_value=response({"id": self.flow})):
+        form = html.fromstring(page.content)
+        csrf = form.xpath('//input[@name="csrf_token"]/@value')[0]
+        self.assertFalse(form.xpath('//form[@action="/cloudprint/connect/start"]//select'))
+        with patch("requests.request", return_value=response({"id": self.flow})) as http:
             result = self.url_open(
                 "/cloudprint/connect/start",
                 data={
                     "csrf_token": csrf,
                     "company": str(self.company.id),
-                    "region": "by",
+                    "api_url": "https://untrusted.example.test",
+                    "account_url": "https://untrusted.example.test",
+                    "route": "untrusted",
                 },
             )
         self.assertIn(self.flow, result.text)
+        self.assertNotIn("untrusted", result.text)
+        self.assertEqual(http.call_args.args[1], "http://connector:8193/flows")
+        self.assertEqual(http.call_args.kwargs["json"]["route"], self.endpoints.route)
+        self.assertEqual(set(http.call_args.kwargs["json"]), {"route", "return"})
 
     def complete(self):
         result = self.url_open("/cloudprint/connect/return", allow_redirects=False)
@@ -56,7 +66,13 @@ class TestSettings(HttpCase):
 
     def test_connect_once(self):
         self.start()
-        reply = {"status": "connected", "region": "by", "demo": True, "account": "minsk", "name": "Минск"}
+        reply = {
+            "status": "connected",
+            "route": self.endpoints.route,
+            "demo": True,
+            "account": "minsk",
+            "name": "Минск",
+        }
         with patch("requests.request", return_value=response(reply)) as http:
             self.complete()
             self.complete()
@@ -66,7 +82,7 @@ class TestSettings(HttpCase):
 
     def test_incomplete_claim_does_not_link_an_unnamed_account(self):
         self.start()
-        reply = {"status": "connected", "region": "by", "demo": True, "account": "minsk"}
+        reply = {"status": "connected", "route": self.endpoints.route, "demo": True, "account": "minsk"}
         with patch("requests.request", return_value=response(reply)):
             self.complete()
         self.company.invalidate_recordset()
@@ -83,12 +99,18 @@ class TestSettings(HttpCase):
         self.assertFalse(self.company.cp_link_id)
         self.assertFalse(self.company.cp_pending_flow)
 
-    def test_wrong_region_cannot_link_and_is_retired(self):
+    def test_wrong_route_cannot_link_and_is_retired(self):
         self.start()
         with patch(
             "requests.request",
             return_value=response(
-                {"status": "connected", "region": "me", "demo": True, "account": "minsk", "name": "Minsk"}
+                {
+                    "status": "connected",
+                    "route": "untrusted",
+                    "demo": True,
+                    "account": "minsk",
+                    "name": "Minsk",
+                }
             ),
         ):
             self.complete()
@@ -96,6 +118,12 @@ class TestSettings(HttpCase):
         self.assertFalse(self.company.cp_link_id)
         retired = self.env["cloudprint.stock.retired"]
         self.assertEqual(retired.search_count([("link", "=", self.flow)]), 1)
+        with (
+            patch.dict(os.environ, CLOUDPRINT_CONNECTOR_API="http://connector:8000"),
+            patch("requests.request") as http,
+        ):
+            retired._revoke()
+            http.assert_not_called()
         with patch("requests.request", side_effect=[requests.Timeout(), response({"ok": True})]):
             retired._revoke()
             self.assertEqual(retired.search_count([("link", "=", self.flow)]), 1)
@@ -128,11 +156,17 @@ class TestSettings(HttpCase):
 
     def test_save_language_printer_test_and_disconnect(self):
         self.start()
-        reply = {"status": "connected", "region": "by", "demo": True, "account": "minsk", "name": "Minsk"}
+        reply = {
+            "status": "connected",
+            "route": self.endpoints.route,
+            "demo": True,
+            "account": "minsk",
+            "name": "Minsk",
+        }
         with patch("requests.request", return_value=response(reply)):
             self.complete()
         devices = response({"printers": [printer()], "next_cursor": None})
-        token = response({"token": "test-token"})
+        token = response({"token": "test-token", "route": self.endpoints.route})
         with patch("requests.request", side_effect=[token, devices]):
             page = self.url_open(self.settings)
         form = html.fromstring(page.content)
@@ -180,6 +214,18 @@ class TestSettings(HttpCase):
         self.assertFalse(self.company.cp_default_printer)
         self.assertEqual(self.company.cp_print_lang, "ar")
 
+    def test_changed_connector_does_not_receive_a_pending_secret(self):
+        self.start()
+        with (
+            patch.dict(os.environ, CLOUDPRINT_CONNECTOR_API="http://connector:8000"),
+            patch("requests.request") as http,
+        ):
+            self.complete()
+            http.assert_not_called()
+        self.company.invalidate_recordset()
+        self.assertFalse(self.company.cp_link_id)
+        self.assertFalse(self.company.cp_pending_flow)
+
     def test_expired_flow_is_never_claimed(self):
         self.start()
         with (
@@ -207,29 +253,68 @@ class TestSettings(HttpCase):
         self.company.invalidate_recordset()
         self.assertEqual(self.company.cp_print_lang, saved)
 
-    def test_reconnect_keeps_printer_only_for_same_account(self):
-        company = self.company.with_user(self.env.ref("base.user_admin"))
-        labels = catalog("en")
-        company.sudo().write(
+    def set_connection(self, link):
+        self.company.sudo().write(
             {
-                "cp_link_id": "c" * 48,
+                "cp_link_id": link,
                 "cp_link_secret": "d" * 64,
                 "cp_link_demo": True,
-                "cp_region": "by",
+                "cp_endpoint_key": self.endpoints.key,
                 "cp_account_id": "minsk",
                 "cp_default_printer": PRINTER,
             }
         )
+
+    def test_reconnect_keeps_printer_only_for_same_account(self):
+        company = self.company.with_user(self.env.ref("base.user_admin"))
+        labels = catalog("en")
+        self.set_connection("c" * 48)
         for flow, account, expected_printer in (("a" * 48, "minsk", PRINTER), ("b" * 48, "brest", False)):
-            claim = {"status": "connected", "region": "by", "demo": True, "account": account, "name": account}
+            claim = {
+                "status": "connected",
+                "route": self.endpoints.route,
+                "demo": True,
+                "account": account,
+                "name": account,
+            }
             with patch("requests.request", side_effect=[response({"id": flow}), response(claim)]) as http:
-                pending = start_connection(company, company.cp_link_id, "by", "http://127.0.0.1:8191", labels)
+                pending = start_connection(
+                    company, company.cp_link_id, self.endpoints, "http://127.0.0.1:8191", labels
+                )
                 self.assertEqual(complete_connection(company, pending, labels), "connected")
                 with self.assertRaises(UserError):
                     complete_connection(company, pending, labels)
                 self.assertEqual(http.call_count, 2)
             self.assertEqual(company.cp_default_printer, expected_printer)
             self.assertEqual(company.cp_link_id, flow)
+
+    def test_changed_addresses_require_a_new_sign_in_and_printer_selection(self):
+        company = self.company.with_user(self.env.ref("base.user_admin"))
+        self.set_connection("c" * 48)
+        with patch.dict(os.environ, CLOUDPRINT_CONNECTOR_PUBLIC="http://127.0.0.1:8000"):
+            with patch("requests.request") as http:
+                page = html.fromstring(self.url_open(self.settings).content)
+                http.assert_not_called()
+            self.assertTrue(page.xpath('//form[@action="/cloudprint/connect/start"]'))
+            self.assertTrue(page.xpath('//button[@value="disconnect"]'))
+            self.assertFalse(page.xpath('//button[@value="test"]'))
+            self.assertEqual(company.cp_default_printer, PRINTER)
+            endpoints = Endpoints(self.env)
+            labels = catalog("en")
+            claim = {
+                "status": "connected",
+                "route": endpoints.route,
+                "demo": True,
+                "account": "minsk",
+                "name": "Minsk",
+            }
+            with patch("requests.request", side_effect=[response({"id": self.flow}), response(claim)]):
+                pending = start_connection(
+                    company, company.cp_link_id, endpoints, "http://127.0.0.1:8191", labels
+                )
+                complete_connection(company, pending, labels)
+            self.assertFalse(company.cp_default_printer)
+            self.assertEqual(company.cp_endpoint_key, endpoints.key)
 
     def test_preview_respects_active_company_selection(self):
         second = self.env["res.company"].create({"name": "Second"})
@@ -263,18 +348,9 @@ class TestSettings(HttpCase):
             self.assertNotIn(field, result["result"])
 
     def test_sample_print_keeps_key_until_receipt(self):
-        self.company.write(
-            {
-                "cp_link_id": self.flow,
-                "cp_link_secret": "b" * 64,
-                "cp_link_demo": True,
-                "cp_region": "by",
-                "cp_account_id": "minsk",
-                "cp_default_printer": PRINTER,
-            }
-        )
+        self.set_connection(self.flow)
         devices = response({"printers": [printer()], "next_cursor": None})
-        token = response({"token": "test-token"})
+        token = response({"token": "test-token", "route": self.endpoints.route})
 
         def form():
             with patch("requests.request", side_effect=[token, devices]):
@@ -321,7 +397,9 @@ class TestSettings(HttpCase):
 
     def test_queued_pdf_not_served_as_web_content(self):
         picking = make_picking(self.company)
-        picking.env["cloudprint.stock.job"]._enqueue(picking, RECEIPT, "demo/by/minsk", PRINTER, "Warehouse")
+        picking.env["cloudprint.stock.job"]._enqueue(
+            picking, RECEIPT, self.endpoints.key + "/minsk", PRINTER, "Warehouse"
+        )
         job = picking.cp_job_id
         self.assertTrue(job.payload)
         self.assertFalse(
