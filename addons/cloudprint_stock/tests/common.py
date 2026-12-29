@@ -2,7 +2,15 @@ from unittest.mock import Mock
 
 from odoo import Command
 
-PRINTER = "452d1ba3-ef20-4b3b-bb16-10aa5be8cd01"
+DEMO_ENV = {
+    "CLOUDPRINT_MODE": "demo",
+    "CLOUDPRINT_DEMO_API_URL": "http://api.example.test",
+    "CLOUDPRINT_DEMO_ACCOUNT_URL": "http://login.example.test",
+    "CLOUDPRINT_DEMO_HOSTS": "api.example.test,login.example.test,relay.example.test,connect.example.test",
+    "CLOUDPRINT_CONNECTOR_API": "http://relay.example.test",
+    "CLOUDPRINT_CONNECTOR_PUBLIC": "http://connect.example.test",
+}
+PRINTER = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 RECEIPT = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 
 

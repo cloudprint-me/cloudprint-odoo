@@ -3,7 +3,7 @@
 # CloudPrint for Odoo
 
 [![CI](https://github.com/cloudprint-me/cloudprint-odoo/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/cloudprint-me/cloudprint-odoo/actions/workflows/ci.yml?query=branch%3Amain) [![Odoo 19.0](https://img.shields.io/badge/Odoo-19.0-714B67)](https://www.odoo.com/documentation/19.0/) [![License: LGPL-3.0-only](https://img.shields.io/badge/license-LGPL--3.0--only-blue.svg)](https://github.com/cloudprint-me/cloudprint-odoo/blob/main/LICENSE)
-[![Coverage 94.37%](https://img.shields.io/badge/coverage-94.37%25-blue)](https://github.com/cloudprint-me/cloudprint-odoo/actions/workflows/ci.yml?query=branch%3Amain)
+[![Coverage 94.55%](https://img.shields.io/badge/coverage-94.55%25-blue)](https://github.com/cloudprint-me/cloudprint-odoo/actions/workflows/ci.yml?query=branch%3Amain)
 
 Preview and print A4 packing slips from outgoing deliveries in Odoo Inventory. Save a default printer for each company or choose another one for a single delivery.
 

@@ -9,20 +9,13 @@ from odoo.tests import HttpCase, new_test_user
 from ..config import Endpoints
 from ..connection import complete_connection, start_connection
 from ..locales import catalog
-from .common import PRINTER, RECEIPT, make_picking, printer, response
+from .common import DEMO_ENV, PRINTER, RECEIPT, make_picking, printer, response
 
 
 class TestSettings(HttpCase):
     def setUp(self):
         super().setUp()
-        self.enterContext(
-            patch.dict(
-                os.environ,
-                CLOUDPRINT_MODE="demo",
-                CLOUDPRINT_CONNECTOR_API="http://connector:8193",
-                CLOUDPRINT_CONNECTOR_PUBLIC="http://127.0.0.1:8193",
-            )
-        )
+        self.enterContext(patch.dict(os.environ, DEMO_ENV))
         self.authenticate("admin", "admin")
         self.company = self.env.company
         self.settings = f"/cloudprint/settings?company={self.company.id}"
@@ -48,7 +41,7 @@ class TestSettings(HttpCase):
             )
         self.assertIn(self.flow, result.text)
         self.assertNotIn("untrusted", result.text)
-        self.assertEqual(http.call_args.args[1], "http://connector:8193/flows")
+        self.assertEqual(http.call_args.args[1], "http://relay.example.test/flows")
         self.assertEqual(http.call_args.kwargs["json"]["route"], self.endpoints.route)
         self.assertEqual(set(http.call_args.kwargs["json"]), {"platform", "store", "route", "return"})
         self.assertEqual(http.call_args.kwargs["json"]["store"], str(self.company.id))
@@ -65,6 +58,7 @@ class TestSettings(HttpCase):
                 start_connection(
                     self.company, "", Endpoints(self.env), "https://erp.example.test:8443", catalog("en")
                 )
+            self.assertEqual(http.call_args.args[1], "http://api.example.test/developer-api/v1/stores/flows")
             payload = http.call_args.kwargs["json"]
             self.assertEqual(payload["origin"], "https://erp.example.test:8443")
             self.assertNotIn("return", payload)
@@ -75,9 +69,13 @@ class TestSettings(HttpCase):
             page = html.fromstring(self.url_open(self.settings).content)
             csrf = page.xpath('//form[@id="cp-connect"]//input[@name="csrf_token"]/@value')[0]
             with patch("requests.request", return_value=response({"id": self.flow})):
-                self.url_open(
+                result = self.url_open(
                     "/cloudprint/connect/start", data={"csrf_token": csrf, "company": str(self.company.id)}
                 )
+            self.assertEqual(
+                html.fromstring(result.content).xpath('//form[@id="cp-authorize"]/@action'),
+                ["http://login.example.test/account-api/v1/stores/authorize"],
+            )
             with patch("requests.request", return_value=response({"status": "cancelled"})) as http:
                 self.complete()
                 http.assert_not_called()
@@ -152,7 +150,7 @@ class TestSettings(HttpCase):
         retired = self.env["cloudprint.stock.retired"]
         self.assertEqual(retired.search_count([("link", "=", self.flow)]), 1)
         with (
-            patch.dict(os.environ, CLOUDPRINT_CONNECTOR_API="http://connector:8000"),
+            patch.dict(os.environ, CLOUDPRINT_CONNECTOR_API="http://relay.example.test:8081"),
             patch("requests.request") as http,
         ):
             retired._revoke()
@@ -252,7 +250,7 @@ class TestSettings(HttpCase):
     def test_changed_connector_does_not_receive_a_pending_secret(self):
         self.start()
         with (
-            patch.dict(os.environ, CLOUDPRINT_CONNECTOR_API="http://connector:8000"),
+            patch.dict(os.environ, CLOUDPRINT_CONNECTOR_API="http://relay.example.test:8081"),
             patch("requests.request") as http,
         ):
             self.complete()
@@ -317,7 +315,7 @@ class TestSettings(HttpCase):
             }
             with patch("requests.request", side_effect=[response({"id": flow}), response(claim)]) as http:
                 pending = start_connection(
-                    company, company.cp_link_id, self.endpoints, "http://127.0.0.1:8191", labels
+                    company, company.cp_link_id, self.endpoints, "https://erp.example.test", labels
                 )
                 self.assertEqual(complete_connection(company, pending, labels), "connected")
                 with self.assertRaises(UserError):
@@ -331,7 +329,7 @@ class TestSettings(HttpCase):
     def test_changed_addresses_require_a_new_sign_in_and_printer_selection(self):
         company = self.company.with_user(self.env.ref("base.user_admin"))
         self.set_connection("c" * 48)
-        with patch.dict(os.environ, CLOUDPRINT_CONNECTOR_PUBLIC="http://127.0.0.1:8000"):
+        with patch.dict(os.environ, CLOUDPRINT_CONNECTOR_PUBLIC="http://connect.example.test:8081"):
             with patch("requests.request") as http:
                 page = html.fromstring(self.url_open(self.settings).content)
                 http.assert_not_called()
@@ -350,7 +348,7 @@ class TestSettings(HttpCase):
             }
             with patch("requests.request", side_effect=[response({"id": self.flow}), response(claim)]):
                 pending = start_connection(
-                    company, company.cp_link_id, endpoints, "http://127.0.0.1:8191", labels
+                    company, company.cp_link_id, endpoints, "https://erp.example.test", labels
                 )
                 complete_connection(company, pending, labels)
             self.assertFalse(company.cp_default_printer)

@@ -46,30 +46,32 @@ class ModuleArchiveTest(unittest.TestCase):
             self.assertIn("stock", manifest["depends"])
             for name in names:
                 if name.endswith(".py"):
-                    compile(archive.read(name), name, "exec")
+                    source = archive.read(name)
+                    self.assertNotIn(b"http://", source, name)
+                    compile(source, name, "exec")
 
     def test_public_origin_only(self):
-        build(self.archive, "https://print.example.org:8443/")
+        build(self.archive, "https://print.example.test:8443/")
         with ZipFile(self.archive) as archive:
             self.assertEqual(
                 archive.read("cloudprint_stock/defaults.py"),
-                b"CONNECTOR_URL = 'https://print.example.org:8443'\n",
+                b"CONNECTOR_URL = 'https://print.example.test:8443'\n",
             )
 
     def test_invalid_origin_rejected_before_writing(self):
         for url in (
-            "http://example.org",
-            "https://user@example.org",
-            "https://@example.org",
-            "https://example.org:bad",
-            "https://api..example.org",
-            "https://[::1]example.org",
-            "https://example.org:0",
-            "https://example.org//",
-            "https://example.org:99999",
-            "https://example.org/path",
-            "https://example.org?token=secret",
-            "https://example.org#fragment",
+            "http://example.test",
+            "https://user@example.test",
+            "https://@example.test",
+            "https://example.test:bad",
+            "https://api..example.test",
+            "https://[::1]example.test",
+            "https://example.test:0",
+            "https://example.test//",
+            "https://example.test:99999",
+            "https://example.test/path",
+            "https://example.test?token=secret",
+            "https://example.test#fragment",
             "https://bad host",
         ):
             with self.subTest(url=url), self.assertRaises(ValueError):
@@ -79,7 +81,7 @@ class ModuleArchiveTest(unittest.TestCase):
     def test_operator_build_refreshes_default_checksum(self):
         builder = Path(__file__).with_name("module.py").resolve()
         output = self.root / ".local/dist/cloudprint_stock.zip"
-        for args in ([], ["--connector-url", "https://print.example.org"]):
+        for args in ([], ["--connector-url", "https://print.example.test"]):
             subprocess.run(
                 [sys.executable, str(builder), *args], cwd=self.root, check=True, capture_output=True
             )

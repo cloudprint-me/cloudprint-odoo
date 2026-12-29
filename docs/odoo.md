@@ -21,7 +21,7 @@ Extract the ZIP on the server. For example, if `/opt/odoo/custom-addons` is on `
 ## Connect each company
 
 1. Ask your integration operator for the connection service’s HTTPS address. The service runs separately from Odoo. The add-on can preview a packing slip without it.
-2. As an administrator in developer mode, go to **Settings → Technical → Parameters → System Parameters**. Create or edit `cloudprint_stock.connector_url`. Enter the supplied HTTPS origin, such as `https://connector.example.org`, with no path, query or credentials. This setting applies to the database.
+2. As an administrator in developer mode, go to **Settings → Technical → Parameters → System Parameters**. Create or edit `cloudprint_stock.connector_url`. Enter the supplied HTTPS origin, such as `https://relay.example.test`, with no path, query or credentials. This setting applies to the database.
 3. Select the company and open **Inventory → Configuration → CloudPrint**. The Configuration menu requires Inventory manager access. Administrators with Inventory access can also click **Set up CloudPrint** on an outgoing delivery.
 4. Check the company name. Click **Sign in to CloudPrint**, verify the Odoo address and approve access to printers, documents and print jobs. Finish in the same browser within ten minutes before connecting another company.
 5. Check **Connected account**, select an online printer and click **Save printer**. Under **Print language**, **Automatic** uses the company language. You can choose a different language for the PDF.

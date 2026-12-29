@@ -9,21 +9,14 @@ from odoo.exceptions import AccessError, LockError, UserError
 from odoo.tests import TransactionCase, new_test_user
 
 from ..config import Endpoints
-from .common import PRINTER, RECEIPT, make_picking, printer, response
+from .common import DEMO_ENV, PRINTER, RECEIPT, make_picking, printer, response
 
 
 class TestPrinting(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.enterClassContext(
-            patch.dict(
-                os.environ,
-                CLOUDPRINT_MODE="demo",
-                CLOUDPRINT_CONNECTOR_API="http://connector:8193",
-                CLOUDPRINT_CONNECTOR_PUBLIC="http://127.0.0.1:8193",
-            )
-        )
+        cls.enterClassContext(patch.dict(os.environ, DEMO_ENV))
         cls.endpoints = Endpoints(cls.env)
         cls.company = cls.env.company
         cls.company.write(
@@ -56,7 +49,7 @@ class TestPrinting(TransactionCase):
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer short-lived")
         if url.endswith("/printers"):
             return response({"printers": [self.device], "next_cursor": None})
-        self.assertEqual((method, url), ("POST", "http://demo-cloudprint:8192/api/v1/print-jobs/from-base64"))
+        self.assertEqual((method, url), ("POST", "http://api.example.test/api/v1/print-jobs/from-base64"))
         self.sent.append((kwargs["headers"]["Idempotency-Key"], kwargs["json"]))
         if isinstance(self.receipt, Exception):
             raise self.receipt
@@ -152,7 +145,7 @@ class TestPrinting(TransactionCase):
         with patch.dict(
             os.environ,
             CLOUDPRINT_MODE="live",
-            CLOUDPRINT_CONNECTOR_API="https://connector.example.test",
+            CLOUDPRINT_CONNECTOR_API="https://relay.example.test",
             CLOUDPRINT_CONNECTOR_PUBLIC="https://connect.example.test",
         ):
             original = Endpoints(self.env)

@@ -118,7 +118,7 @@ class CloudPrintSettings(http.Controller):
             pending = connection.start_connection(
                 company, link, endpoints, request.httprequest.host_url.rstrip("/"), labels
             )
-            slot = f"cp_pending_{company.id}" if direct_connection(company.env) else "cp_pending"
+            slot = f"cp_pending_{company.id}" if endpoints.direct else "cp_pending"
             request.session[slot] = pending
             response = request.render(
                 "cloudprint_stock.start_page",

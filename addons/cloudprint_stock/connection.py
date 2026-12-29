@@ -8,7 +8,7 @@ import time
 from odoo.exceptions import UserError
 
 from .client import connector
-from .config import Endpoints, demo_mode, direct_connection
+from .config import Endpoints, demo_mode
 from .locales import LANGUAGES, print_language
 from .report.slip import build_slip
 
@@ -29,11 +29,7 @@ def start_connection(company, link: str, endpoints: Endpoints, origin: str, labe
         {
             "platform": "odoo",
             "store": str(company.id),
-            **(
-                {"origin": origin}
-                if direct_connection(company.env)
-                else {"return": origin + "/cloudprint/connect/return"}
-            ),
+            **({"origin": origin} if endpoints.direct else {"return": origin + "/cloudprint/connect/return"}),
             "route": endpoints.route,
         },
     )
