@@ -8,7 +8,7 @@ import time
 from odoo.exceptions import UserError
 
 from .client import connector
-from .config import Endpoints, demo_mode
+from .config import Endpoints, demo_mode, direct_connection
 from .locales import LANGUAGES, print_language
 from .report.slip import build_slip
 
@@ -26,7 +26,16 @@ def start_connection(company, link: str, endpoints: Endpoints, origin: str, labe
         endpoints,
         "/flows",
         secret,
-        {"return": origin + "/cloudprint/connect/return", "route": endpoints.route},
+        {
+            "platform": "odoo",
+            "store": str(company.id),
+            **(
+                {"origin": origin}
+                if direct_connection(company.env)
+                else {"return": origin + "/cloudprint/connect/return"}
+            ),
+            "route": endpoints.route,
+        },
     )
     flow = reply.get("id")
     if not isinstance(flow, str) or not re.fullmatch(r"[a-f0-9]{48}", flow):

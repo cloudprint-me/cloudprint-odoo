@@ -1,3 +1,21 @@
+document.querySelector('#cp-connect')?.addEventListener('submit', event => {
+  const form = event.currentTarget;
+  const name = 'cloudprint_' + crypto.getRandomValues(new Uint32Array(2)).join('_');
+  const tab = window.open('', name);
+  if (!tab) {
+    form.target = '_blank';
+    return;
+  }
+  tab.opener = null;
+  form.target = name;
+  const timer = setInterval(() => {
+    if (!tab.closed) return;
+    clearInterval(timer);
+    location.replace('/cloudprint/connect/return?company=' + encodeURIComponent(form.elements.company.value));
+  }, 500);
+  setTimeout(() => clearInterval(timer), 600000);
+});
+
 (() => {
   let listId = 0;
   function enhanceSelect(wrapper) {

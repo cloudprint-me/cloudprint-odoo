@@ -76,6 +76,15 @@ class TestClient(TransactionCase):
             self.assertNotIn("secret", str(error.exception))
             self.assertFalse(self.http.call_args.kwargs["allow_redirects"])
 
+    def test_builtin_store_service(self):
+        with patch.dict(
+            os.environ, CLOUDPRINT_MODE="live", CLOUDPRINT_CONNECTOR_PUBLIC="", CLOUDPRINT_CONNECTOR_API=""
+        ):
+            self.env["ir.config_parameter"].set_param("cloudprint_stock.connector_url", False)
+            endpoints = Endpoints(self.env)
+            self.assertEqual(endpoints.public, "https://my.cloudprint.me/account-api/v1/stores")
+            self.assertEqual(endpoints.connector, "https://public-api.cloudprint.me/developer-api/v1/stores")
+
     def test_connector_configuration(self):
         with patch.dict(
             os.environ, CLOUDPRINT_MODE="live", CLOUDPRINT_CONNECTOR_PUBLIC="", CLOUDPRINT_CONNECTOR_API=""

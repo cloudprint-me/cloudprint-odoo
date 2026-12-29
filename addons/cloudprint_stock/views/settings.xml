@@ -30,7 +30,7 @@
         <input type="hidden" name="link" t-att-value="company.cp_link_id or ''"/>
     </template>
     <template id="connect_form">
-        <form action="/cloudprint/connect/start" method="post" class="cp-form">
+        <form action="/cloudprint/connect/start" method="post" class="cp-form" t-att-id="'cp-connect' if direct else None">
             <t t-call="cloudprint_stock.common_fields"/>
             <button class="cp-odoo-primary" t-out="t('switchAccount') if connected else t('login')"/>
         </form>
@@ -83,10 +83,12 @@
                   </select><button name="operation" value="print_language" class="cp-odoo-secondary" t-out="t('saveLanguage')"/>
                 </form></section>
               <section t-if="company.cp_link_id"><details><summary t-out="t('manage')"/>
-                <t t-if="connected" t-call="cloudprint_stock.connect_form"/>
-                <form method="post" action="/cloudprint/settings/update"><t t-call="cloudprint_stock.common_fields"/>
-                  <button name="operation" value="disconnect" class="cp-odoo-secondary" t-out="t('disconnect')"/>
-                </form></details></section>
+                <div class="cp-actions">
+                  <t t-if="connected" t-call="cloudprint_stock.connect_form"/>
+                  <form method="post" action="/cloudprint/settings/update"><t t-call="cloudprint_stock.common_fields"/>
+                    <button name="operation" value="disconnect" class="cp-odoo-secondary" t-out="t('disconnect')"/>
+                  </form>
+                </div></details></section>
             </article>
           </main></body></html>
     </template>

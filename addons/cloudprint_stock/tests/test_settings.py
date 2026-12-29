@@ -50,11 +50,42 @@ class TestSettings(HttpCase):
         self.assertNotIn("untrusted", result.text)
         self.assertEqual(http.call_args.args[1], "http://connector:8193/flows")
         self.assertEqual(http.call_args.kwargs["json"]["route"], self.endpoints.route)
-        self.assertEqual(set(http.call_args.kwargs["json"]), {"route", "return"})
+        self.assertEqual(set(http.call_args.kwargs["json"]), {"platform", "store", "route", "return"})
+        self.assertEqual(http.call_args.kwargs["json"]["store"], str(self.company.id))
+        self.assertEqual(http.call_args.kwargs["json"]["platform"], "odoo")
 
     def complete(self):
         result = self.url_open("/cloudprint/connect/return", allow_redirects=False)
         self.assertEqual(result.status_code, 303)
+
+    def test_direct_connection_sends_only_origin(self):
+        with patch.dict(os.environ, CLOUDPRINT_CONNECTOR_API="", CLOUDPRINT_CONNECTOR_PUBLIC=""):
+            self.env["ir.config_parameter"].set_param("cloudprint_stock.connector_url", False)
+            with patch("requests.request", return_value=response({"id": self.flow})) as http:
+                start_connection(
+                    self.company, "", Endpoints(self.env), "https://erp.example.test:8443", catalog("en")
+                )
+            payload = http.call_args.kwargs["json"]
+            self.assertEqual(payload["origin"], "https://erp.example.test:8443")
+            self.assertNotIn("return", payload)
+
+    def test_direct_consent_returns_to_starting_company(self):
+        with patch.dict(os.environ, CLOUDPRINT_CONNECTOR_API="", CLOUDPRINT_CONNECTOR_PUBLIC=""):
+            self.env["ir.config_parameter"].set_param("cloudprint_stock.connector_url", False)
+            page = html.fromstring(self.url_open(self.settings).content)
+            csrf = page.xpath('//form[@id="cp-connect"]//input[@name="csrf_token"]/@value')[0]
+            with patch("requests.request", return_value=response({"id": self.flow})):
+                self.url_open(
+                    "/cloudprint/connect/start", data={"csrf_token": csrf, "company": str(self.company.id)}
+                )
+            with patch("requests.request", return_value=response({"status": "cancelled"})) as http:
+                self.complete()
+                http.assert_not_called()
+                path = f"/cloudprint/connect/return?company={self.company.id}"
+                self.assertEqual(self.url_open(path, allow_redirects=False).status_code, 303)
+                self.url_open(path, allow_redirects=False)
+                self.assertEqual(http.call_count, 1)
+            self.assertFalse(self.company.cp_link_id)
 
     def test_failed_claim_is_consumed(self):
         self.start()

@@ -16,14 +16,25 @@
 .cp-settings button,.cp-settings select,.cp-settings input{font:inherit;cursor:pointer}
 .cp-settings select{appearance:none;max-width:100%;border:1px solid #aebfcd;border-radius:10px;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23294150' stroke-width='2'/%3E%3C/svg%3E") right 12px center/14px no-repeat;color:#213544;padding:9px 36px 9px 12px}
 .cp-settings :focus-visible{outline:3px solid #7bb9e7;outline-offset:2px}
-.cp-form{align-items:flex-end;margin:12px 0}.cp-form label span,.cp-printer small{display:block;color:#546a79;font-size:14px}
+.cp-line{margin-bottom:10px}
+.cp-line h2,.cp-actions .cp-form{margin:0}
+.cp-form{margin:12px 0 0}
+.cp-actions form,.cp-settings button,.cp-settings nav form{max-width:100%}
+.cp-printer span,.cp-settings h2{min-width:0;overflow-wrap:anywhere}
+.cp-printer input{margin:0;flex:none}
+.cp-settings .cp-actions+p,.cp-settings form:has(.cp-actions)+p{margin-top:14px}
+.cp-form label span,.cp-printer small{display:block;color:#546a79;font-size:14px}
 .cp-printer{border:1px solid #b8cbd8;border-radius:12px;padding:12px;margin:6px 0;display:flex;align-items:center;gap:12px;cursor:pointer}
 .cp-printer:has(:checked){border-color:#176da9;box-shadow:inset 0 0 0 1px #176da9;background:#f1f8fc}
 .cp-printer input{accent-color:#176da9}.cp-online{margin-inline-start:auto;font-size:13px}
 .cp-actions{margin-top:14px}.cp-notice,.cp-mode{border-radius:8px;padding:5px 10px;background:#e2f1e9;color:#185238}
 .cp-settings .cp-error{background:#ffeadf;color:#823e25}.cp-mode{display:inline-block;background:#e7f2fb;color:#235775;font-size:13px}
 .cp-settings summary{font-weight:650;cursor:pointer}
-@media(max-width:540px){.cp-settings section{padding:18px}.cp-heading img{width:54px}.cp-settings main{padding-top:18px}}
+@media(max-width:540px){.cp-settings section{padding:18px}.cp-heading img{width:54px}.cp-settings main{padding-top:18px}
+.cp-printer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px}
+.cp-printer input{grid-row:span 2}.cp-online{margin:0}
+.cp-actions{gap:8px}.cp-actions form,.cp-actions button,.cp-form>*{width:100%}
+}
 
 .cp-pdf{display:block;width:100%;height:calc(100dvh - 55px);border:0}
 

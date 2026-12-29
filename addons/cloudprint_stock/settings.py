@@ -7,7 +7,7 @@ from odoo.http import request
 from werkzeug.exceptions import Forbidden
 
 from . import connection
-from .config import Endpoints, demo_mode
+from .config import Endpoints, demo_mode, direct_connection
 from .locales import LANGUAGES, catalog, language
 
 
@@ -85,6 +85,7 @@ class CloudPrintSettings(http.Controller):
                 "ui_pref": request.httprequest.cookies.get("cloudprint_ui_language") or "auto",
                 "devices": devices,
                 "connected": connected,
+                "direct": direct_connection(company.env),
                 "demo": demo_mode(),
                 "flash": messages.get(flash.get("message"), ""),
                 "error": error,
@@ -117,7 +118,8 @@ class CloudPrintSettings(http.Controller):
             pending = connection.start_connection(
                 company, link, endpoints, request.httprequest.host_url.rstrip("/"), labels
             )
-            request.session["cp_pending"] = pending
+            slot = f"cp_pending_{company.id}" if direct_connection(company.env) else "cp_pending"
+            request.session[slot] = pending
             response = request.render(
                 "cloudprint_stock.start_page",
                 {
@@ -133,8 +135,9 @@ class CloudPrintSettings(http.Controller):
             return _back(company, error=str(exc))
 
     @http.route("/cloudprint/connect/return", type="http", auth="user", methods=["GET"], sitemap=False)
-    def complete(self, **kw):
-        pending = request.session.pop("cp_pending", None)
+    def complete(self, company=None, **kw):
+        slot = f"cp_pending_{_company(company).id}" if company is not None else "cp_pending"
+        pending = request.session.pop(slot, None)
         labels = catalog(_language())
         if not pending or pending.get("uid") != request.env.uid:
             return _back(_company(), error=labels["reconnect"])
@@ -152,6 +155,7 @@ class CloudPrintSettings(http.Controller):
             connection.check_link(company, link, labels)
             if operation == "disconnect":
                 connection.disconnect(company)
+                request.session.pop(f"cp_pending_{company.id}", None)
                 if request.session.get("cp_pending", {}).get("company") == company.id:
                     request.session.pop("cp_pending")
                 return _back(company, "disconnected")
