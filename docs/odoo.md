@@ -16,7 +16,7 @@ After the [source build](https://github.com/cloudprint-me/cloudprint-odoo#instal
 (cd .local/dist && sha256sum -c SHA256SUMS)
 ```
 
-Extract the ZIP on the server. For example, if `/opt/odoo/custom-addons` is on `addons_path`, Odoo should be able to read `/opt/odoo/custom-addons/cloudprint_stock/__manifest__.py`. Restart Odoo and update the apps list. The installer may show **CloudPrint — лист сборки**.
+Extract the ZIP on the server. For example, if `/opt/odoo/custom-addons` is on `addons_path`, Odoo should be able to read `/opt/odoo/custom-addons/cloudprint_stock/__manifest__.py`. Restart Odoo and update the apps list. Remove the **Apps** filter and search for **CloudPrint Packing Slips**.
 
 ## Connect each company
 
